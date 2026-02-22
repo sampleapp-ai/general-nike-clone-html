@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fresh Market - Farm to Table, Every Day</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-white">
+  <div id="site-header"></div>
+
+  <main class="bg-white">
+    <section id="hero-banner"></section>
+
+    <section class="py-8">
+      <div class="max-w-7xl mx-auto px-4">
+        <h2 class="text-2xl font-semibold text-gray-900 mb-6">
+          Popular This Week
+        </h2>
+        <div id="popular-products" class="flex gap-4 overflow-x-auto pb-4 scrollbar-hide"></div>
+      </div>
+    </section>
+
+    <section class="py-8 bg-gray-50">
+      <div class="max-w-7xl mx-auto px-4">
+        <h2 class="text-2xl font-semibold text-gray-900 mb-6">
+          Shop by Aisle
+        </h2>
+        <div id="categories-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <section class="py-8">
+      <div class="max-w-7xl mx-auto px-4">
+        <div id="promo-banner" class="rounded-lg p-8 md:p-12 text-center text-white"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/constants.js"></script>
+  <script src="js/cart-store.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let heroSlideIndex = 0;
+    let heroInterval;
+
+    function renderHeroBanner() {
+      const banner = document.getElementById('hero-banner');
+      const slide = storeConfig.heroSlides[heroSlideIndex];
+
+      banner.innerHTML = `
+        <section class="relative overflow-hidden">
+          <div class="min-h-[300px] md:min-h-[400px] flex items-center transition-colors duration-700" style="background: ${slide.bgGradient || storeConfig.theme.heroGradient}">
+            <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center gap-8 py-8">
+              <div class="flex-1 text-center md:text-left">
+                ${slide.title ? `<p class="text-xs uppercase tracking-wider text-white/70 mb-2">${slide.title}</p>` : ''}
+                <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4">
+                  ${slide.heading}
+                </h2>
+                <p class="text-lg text-white/80 mb-6 max-w-md">
+                  ${slide.subtitle}
+                </p>
+                <button class="px-6 py-3 rounded-sm text-sm font-semibold transition-colors" style="background-color: white; color: ${storeConfig.theme.primaryColor}">
+                  ${slide.cta}
+                </button>
+              </div>
+              ${slide.image ? `
+                <div class="flex-1 flex justify-center">
+                  <img src="${slide.image}" alt="${slide.heading}" class="max-h-[250px] md:max-h-[300px] object-contain rounded-lg shadow-lg">
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          ${storeConfig.heroSlides.length > 1 ? `
+            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+              ${storeConfig.heroSlides.map((_, idx) => `
+                <button onclick="setHeroSlide(${idx})" class="w-2 h-2 rounded-full transition-all ${idx === heroSlideIndex ? 'bg-white w-6' : 'bg-white/40'}"></button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    function setHeroSlide(index) {
+      heroSlideIndex = index;
+      renderHeroBanner();
+    }
+
+    function startHeroRotation() {
+      if (storeConfig.heroSlides.length <= 1) return;
+      heroInterval = setInterval(() => {
+        heroSlideIndex = (heroSlideIndex + 1) % storeConfig.heroSlides.length;
+        renderHeroBanner();
+      }, 6000);
+    }
+
+    function renderPopularProducts() {
+      const container = document.getElementById('popular-products');
+      container.innerHTML = storeConfig.products.map(product => `
+        <a href="${product.isFeatured ? 'product.html' : '#'}" class="min-w-[180px] w-[180px] shrink-0 group cursor-pointer">
+          <div class="relative aspect-square bg-gray-50 mb-2 rounded-lg overflow-hidden">
+            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+            <button class="absolute top-2 right-2 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+              <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+            </button>
+            ${product.discount ? `
+              <span class="absolute top-2 left-2 text-white text-[10px] px-2 py-0.5 rounded-full font-medium" style="background-color: ${storeConfig.theme.primaryColor}">
+                ${product.discount}
+              </span>
+            ` : ''}
+          </div>
+          <p class="text-xs font-medium text-gray-900">${product.name}</p>
+          <p class="text-xs text-gray-500">${product.category}</p>
+          <div class="flex items-center gap-1 mt-1">
+            <span class="text-sm font-semibold text-gray-900">$${product.price.toFixed(2)}</span>
+            ${product.originalPrice ? `
+              <span class="text-xs text-gray-400 line-through">$${product.originalPrice.toFixed(2)}</span>
+            ` : ''}
+          </div>
+        </a>
+      `).join('');
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categories-grid');
+      container.innerHTML = storeConfig.categories.map(cat => `
+        <div class="relative aspect-square rounded-lg overflow-hidden group cursor-pointer">
+          <img src="${cat.image}" alt="${cat.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+          <div class="absolute bottom-4 left-4">
+            <p class="text-white font-semibold text-lg">${cat.name}</p>
+            <p class="text-white/70 text-xs">Shop now</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPromoBanner() {
+      const container = document.getElementById('promo-banner');
+      container.style.background = storeConfig.theme.heroGradient;
+      container.innerHTML = `
+        <h3 class="text-2xl md:text-3xl font-bold mb-3">
+          Fresh Savings Every Week
+        </h3>
+        <p class="text-white/80 mb-6 max-w-md mx-auto">
+          Sign up for Fresh Market rewards and get exclusive deals on organic produce, bakery items, and more.
+        </p>
+        <button class="bg-white px-6 py-3 rounded-full text-sm font-semibold transition-colors" style="color: ${storeConfig.theme.primaryColor}">
+          Join Fresh Rewards
+        </button>
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderHeroBanner();
+      startHeroRotation();
+      renderPopularProducts();
+      renderCategories();
+      renderPromoBanner();
+    });
+  </script>
+</body>
+</html>
